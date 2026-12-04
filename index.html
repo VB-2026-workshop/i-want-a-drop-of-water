@@ -71,7 +71,27 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
 </script>
 <script type="module">
-try { start(window.THREE) } catch(e) { console.error(e);document.querySelector('#failure').hidden=false }
+const hostedJumpConfig=/* HOSTED_JUMP_SETTINGS */ null;
+const publicPages=location.origin==='https://vb-2026-workshop.github.io'&&
+  location.pathname.startsWith('/i-want-a-drop-of-water/');
+const hostedSite='https://neon-rain-district.sugary-sky-5168.chatgpt.site';
+async function loadPublicSettings(){
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),4000);
+  try{
+    const response=await fetch(hostedSite+'/api/jump-settings',{
+      cache:'no-store',credentials:'omit',signal:controller.signal
+    });
+    return response.ok?(await response.json()).settings:null;
+  }catch{
+    return null;
+  }finally{
+    clearTimeout(timeout);
+  }
+}
+try {
+  start(window.THREE,publicPages?await loadPublicSettings():hostedJumpConfig);
+} catch(e) { console.error(e);document.querySelector('#failure').hidden=false }
 
 function createMusic(opening,config){
   const toggle=document.querySelector('#music-toggle');
@@ -350,7 +370,7 @@ function createMusic(opening,config){
   return {setOpening,updateAmbience,chargeCue,footstep,rocketCue,shutdownCue,startCelebration,endingCue};
 }
 
-function start(T) {
+function start(T,gameSettings) {
 const W=640,H=370, ground=330, robotHeight=8, towerHeight=320;
 const stage=document.querySelector('#stage');
 const timerHud=document.createElement('div');
@@ -372,13 +392,12 @@ const jumpLabel=document.querySelector('#jump-label');
 const chargeProgress=document.querySelector('#charge-progress');
 const opening=document.querySelector('#opening');
 const openingStart=document.querySelector('#opening-start');
-const hostedJumpConfig=/* HOSTED_JUMP_SETTINGS */ null;
-const jumpConfig=hostedJumpConfig??{maxHeight:80/3,maxTime:1.5,midTime:.75,midHeight:32/3};
+const jumpConfig=gameSettings??{maxHeight:80/3,maxTime:1.5,midTime:.75,midHeight:32/3};
 const viewHeight=towerHeight/3, chargeLimit=jumpConfig.maxTime;
 const tapJumpSeconds=.12;
-const startingTime=(hostedJumpConfig?.startingSeconds??15)*1000;
-const energyTime=(hostedJumpConfig?.energySeconds??10)*1000;
-const chargeDrainRate=hostedJumpConfig?.chargeDrainRate??1.25;
+const startingTime=(gameSettings?.startingSeconds??15)*1000;
+const energyTime=(gameSettings?.energySeconds??10)*1000;
+const chargeDrainRate=gameSettings?.chargeDrainRate??1.25;
 timerHud.setAttribute('aria-valuemax',String(startingTime/1000));
 let timeDeadline=null, chargeClockAt=null, timerStoppedAt=null, powerOut=null;
 function updateChargeClock(now){
@@ -1229,7 +1248,7 @@ function startingPosition(floor){
 }
 const floor=new URLSearchParams(window.location.search).get('floor');
 let openingActive=!['1','2','3'].includes(floor);
-const music=createMusic(openingActive,hostedJumpConfig);
+const music=createMusic(openingActive,gameSettings);
 let openingFlight=null;
 const openingFlightMs=2200;
 opening.hidden=!openingActive;
@@ -1364,9 +1383,9 @@ function launchJump(rise,chargeSeconds=0,now=performance.now()){
   body.grounded=false;
 }
 window.addEventListener('keydown',e=>{
-  if(e.code==='KeyY'&&hostedJumpConfig&&!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey){
+  if(e.code==='KeyY'&&(publicPages||hostedJumpConfig)&&!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey){
     e.preventDefault();
-    window.location.assign('/designer');
+    window.location.assign(publicPages?hostedSite+'/designer?from=pages':'/designer');
   }
   if((e.code==='KeyA'||e.code==='KeyD')&&!e.altKey&&!e.ctrlKey&&!e.metaKey){
     e.preventDefault();
